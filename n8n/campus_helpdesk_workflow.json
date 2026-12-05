@@ -1,1 +1,330 @@
-
+{
+  "name": "Groq Campus Helpdesk Automation & IMAP Verification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "campus-enquiry",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "node-webhook-enquiry",
+      "name": "Webhook - Receive Enquiry",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "campus-enquiry-hook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/enquiry",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ enquiry: $json.body.enquiry, student_email: $json.body.student_email, trigger_n8n: false }) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "node-http-fastapi",
+      "name": "HTTP Request - Call FastAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst logEntry = {\n  timestamp: new Date().toISOString(),\n  record_id: item.id,\n  student_email: item.student_email,\n  category: item.category,\n  approval_status: item.human_approval_status,\n  conflict_status: item.conflict_status,\n  missing_evidence: item.missing_evidence\n};\nconsole.log('HELPDESK_AUDIT_LOG:', JSON.stringify(logEntry));\nreturn [{ json: { ...item, audit_log: logEntry } }];"
+      },
+      "id": "node-log-outcome",
+      "name": "Code - Record Audit Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-auto-approved",
+              "leftValue": "={{ $json.human_approval_status }}",
+              "rightValue": "AUTO_APPROVED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "node-if-approval",
+      "name": "IF - Auto Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [940, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.EMAIL_USER }}",
+        "toEmail": "={{ $env.STAFF_ESCALATION_EMAIL }}",
+        "subject": "=[ACTION REQUIRED] Campus Helpdesk Approval Needed - Ticket #{{ $json.id }}",
+        "emailFormat": "text",
+        "text": "=Enquiry #{{ $json.id }} requires human approval.\nCategory: {{ $json.category }}\nStudent: {{ $json.student_email }}\nConflict: {{ $json.conflict_status }}\nMissing Evidence: {{ $json.missing_evidence }}\n\nDraft Response:\n{{ $json.final_response }}\n\nApprove or Reject in the Streamlit Staff Queue (http://localhost:8501) or POST JSON to http://localhost:5678/webhook/campus-approval"
+      },
+      "id": "node-escalate-staff",
+      "name": "Email - Notify Staff for Approval",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1180, 440]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "campus-approval",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "node-webhook-approval",
+      "name": "Webhook - Human Approval Decision",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [940, 620],
+      "webhookId": "campus-approval-hook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-human-approved",
+              "leftValue": "={{ $json.body.human_approval_status }}",
+              "rightValue": "APPROVED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "node-if-human-approved",
+      "name": "IF - Human Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1180, 620]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst payload = raw.body ? raw.body : raw;\nreturn [{ json: payload }];"
+      },
+      "id": "node-normalize-approved",
+      "name": "Code - Normalize Approved Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1440, 260]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.EMAIL_USER }}",
+        "toEmail": "={{ $json.student_email }}",
+        "subject": "=[Campus Helpdesk #{{ $json.id }}] Response to Your {{ $json.category }} Enquiry",
+        "emailFormat": "text",
+        "text": "=Dear Student,\n\n{{ $json.final_response }}\n\nReference Ticket ID: #{{ $json.id }}\nRegards,\nCampus Helpdesk Office"
+      },
+      "id": "node-send-student-email",
+      "name": "Email - Send Approved Response",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1680, 260]
+    },
+    {
+      "parameters": {
+        "amount": 8,
+        "unit": "seconds"
+      },
+      "id": "node-wait-delivery",
+      "name": "Wait - Allow Mail Delivery",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1900, 260]
+    },
+    {
+      "parameters": {
+        "mailbox": "[Gmail]/Sent Mail",
+        "postProcessAction": "nothing",
+        "options": {
+          "customEmailConfig": "[\"TEXT\", \"Campus Helpdesk #{{ $('Code - Normalize Approved Payload').item.json.id }}\"]"
+        }
+      },
+      "id": "node-imap-verify",
+      "name": "IMAP - Verify Actual Receipt",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [2120, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://127.0.0.1:8000/api/enquiries/{{ $('Code - Normalize Approved Payload').item.json.id }}/email-verified",
+        "options": {}
+      },
+      "id": "node-mark-verified",
+      "name": "HTTP - Confirm IMAP Verification in DB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2360, 260]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst payload = raw.body ? raw.body : raw;\nconsole.log('HELPDESK_REJECTED:', JSON.stringify({ id: payload.id, status: 'REJECTED' }));\nreturn [{ json: { status: 'REJECTED', ticket_id: payload.id } }];"
+      },
+      "id": "node-log-rejection",
+      "name": "Code - Log Rejection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1440, 720]
+    }
+  ],
+  "connections": {
+    "Webhook - Receive Enquiry": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Call FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Call FastAPI": {
+      "main": [
+        [
+          {
+            "node": "Code - Record Audit Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Record Audit Log": {
+      "main": [
+        [
+          {
+            "node": "IF - Auto Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Auto Approved?": {
+      "main": [
+        [
+          {
+            "node": "Code - Normalize Approved Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email - Notify Staff for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Human Approval Decision": {
+      "main": [
+        [
+          {
+            "node": "IF - Human Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Human Approved?": {
+      "main": [
+        [
+          {
+            "node": "Code - Normalize Approved Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code - Log Rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Normalize Approved Payload": {
+      "main": [
+        [
+          {
+            "node": "Email - Send Approved Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email - Send Approved Response": {
+      "main": [
+        [
+          {
+            "node": "Wait - Allow Mail Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait - Allow Mail Delivery": {
+      "main": [
+        [
+          {
+            "node": "IMAP - Verify Actual Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IMAP - Verify Actual Receipt": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Confirm IMAP Verification in DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
