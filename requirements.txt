@@ -1,0 +1,45 @@
+# Core Configuration & Networking
+python-dotenv==1.0.1
+pydantic==2.11.7
+pydantic-settings==2.10.1
+packaging==24.2
+httpx==0.28.1
+requests==2.33.0
+
+# Groq & LangChain 0.3.x Ecosystem
+groq==0.31.0
+langchain-core==0.3.83
+langchain==0.3.28
+langchain-groq==0.3.8
+langchain-community==0.3.30
+langchain-text-splitters==0.3.11
+
+# LangGraph 0.4.x Ecosystem (Pinned to 2.x checkpoint line compatible with langchain-core 0.3.x)
+langgraph==0.4.8
+langgraph-checkpoint==2.1.2
+langgraph-prebuilt==0.2.2
+langgraph-sdk==0.1.70
+
+# Multi-Agent Orchestration (CrewAI 0.130.0 + Exact Required LiteLLM 1.72.0)
+crewai==0.130.0
+litellm==1.72.0
+
+# Lightweight CPU-Only RAG & Vector Store
+chromadb==1.0.21
+sentence-transformers==4.1.0
+transformers==4.51.3
+numpy==1.26.4
+pypdf==5.4.0
+
+# Official A2A Protocol SDK with HTTP Server Extras (v0.3 API Compatible)
+a2a-sdk[http-server]==0.3.22
+
+# FastAPI Backend & ASGI Server
+fastapi==0.115.12
+starlette==0.46.2
+uvicorn[standard]==0.34.2
+
+# Streamlit Dashboard & Testing
+streamlit==1.45.1
+pytest==8.3.5
+pytest-asyncio==0.26.0
