@@ -1,1 +1,5 @@
+[Section 1.1 - Minimum Attendance Requirement]
+All undergraduate and postgraduate students must maintain a minimum of 75% attendance in each registered theory and laboratory course to be eligible to appear for the End-Semester Examinations.
 
+[Section 1.2 - Medical Condonation]
+Students with attendance between 65% and 74% may apply for medical condonation by submitting a certified medical certificate within 7 working days of returning to campus, along with a condonation fee of INR 1,000. Attendance below 65% is strictly ineligible for examination under any circumstances.

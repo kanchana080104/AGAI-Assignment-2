@@ -1,0 +1,5 @@
+[Section 4.1 - Borrowing Limits]
+Undergraduate students may borrow up to 4 books for 14 days. Postgraduate students and research scholars may borrow up to 6 books for 21 days.
+
+[Section 4.2 - Overdue Fines and Lost Books]
+Overdue books incur a fine of INR 5 per day per volume. If a borrowed book is lost or damaged, the student must either replace it with the latest edition or pay twice the current list price of the book.

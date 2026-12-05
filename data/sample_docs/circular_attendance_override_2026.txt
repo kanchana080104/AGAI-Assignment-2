@@ -1,0 +1,4 @@
+[Circular Ref: ACAD/2026/09 - Revised Attendance Policy Effective Fall 2026]
+Superseding Section 1.1 and Section 1.2 of attendance_policy_2025.txt:
+1. The minimum mandatory attendance threshold for End-Semester Examination eligibility is raised from 75% to 80% across all departments.
+2. Medical condonation is now permitted only for students with attendance between 70% and 79%, and the condonation fee is waived for hospitalized cases. Students below 70% are detained.
